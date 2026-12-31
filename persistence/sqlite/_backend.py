@@ -362,6 +362,10 @@ class SQLiteStore:
         """Whether ``other`` reads and writes through this handle's holder: the same file and generation."""
         return isinstance(other, SQLiteStore) and self.holder() is other.holder()
 
+    def flush_token_counts(self, timeout: float = 5.0) -> bool:
+        """Wait for queued token deltas on this profile's store."""
+        return self.holder().flush_token_counts(timeout=timeout)
+
     def require_open(self) -> None:
         """Raise ``RuntimeError`` once the backend has closed, as a verb through ``holder`` does; touches no file."""
         self._backend._require_open()

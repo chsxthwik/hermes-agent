@@ -22,6 +22,12 @@ def test_a_store_handle_carries_every_declared_repository(backend, scope_a):
     assert [name for name, protocol in repositories.items() if not isinstance(getattr(store, name, None), protocol)] == []
 
 
+def test_store_handle_forwards_the_token_barrier(backend, scope_a):
+    # The turn finalizer's fallback drains token deltas through the Persistence handle.
+    store = backend.open(scope_a)
+    assert store.flush_token_counts() is True
+
+
 def test_open_binds_a_store_handle_to_one_profile(backend, scope_a, scope_b):
     store_a = backend.open(scope_a)
     store_b = backend.open(scope_b)

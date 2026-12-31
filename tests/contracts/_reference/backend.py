@@ -226,6 +226,10 @@ class InMemoryStore:
         return (isinstance(other, InMemoryStore) and other.backend is self.backend
                 and other.scope.hermes_home_key == self.scope.hermes_home_key)
 
+    def flush_token_counts(self, timeout: float = 5.0) -> bool:
+        """The reference applies usage synchronously, so there is nothing queued."""
+        return self.usage.flush_usage(timeout)
+
 
 def _serialized(backend: InMemoryBackend, method: Callable[..., Any]) -> Callable[..., Any]:
     @functools.wraps(method)

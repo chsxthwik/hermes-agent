@@ -52,6 +52,17 @@ def _open_store(tmp_path, monkeypatch, *, journal_mode=None):
     return db
 
 
+def test_persistence_handle_forwards_token_barrier(tmp_path, monkeypatch):
+    home = tmp_path / "hermes-home"
+    home.mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    db = open_persistence(profile_scope(home=home), eager=True)
+    try:
+        assert db.flush_token_counts() is True
+    finally:
+        db.close()
+
+
 @pytest.mark.requires_wal
 def test_a_long_read_does_not_wait_for_the_held_writer_mutex(store, monkeypatch):
     def long_read():

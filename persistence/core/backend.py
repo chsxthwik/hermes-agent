@@ -76,6 +76,10 @@ class PersistenceStore(Protocol):
         one of the two handles (the older one stays on the generation it held)."""
         ...
 
+    def flush_token_counts(self, timeout: float = 5.0) -> bool:
+        """Wait for queued token deltas to reach the store, or return False on timeout."""
+        ...
+
 
 @runtime_checkable
 class PersistenceBackend(Protocol):

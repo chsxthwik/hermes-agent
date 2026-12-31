@@ -72,8 +72,11 @@ def transcript_write_patience_s() -> float:
     from persistence.sqlite._holder import StoreHolder
     return StoreHolder._TRANSCRIPT_WRITE_PATIENCE_S
 
-# The names a handle forwards to its bound store: the storage interface's attributes and the eager open.
-_FORWARDED = frozenset(inspect.get_annotations(PersistenceStore)) | {"ready"}
+# The names a handle forwards to its bound store: the storage interface's attributes, its
+# public methods and the eager open.
+_FORWARDED = frozenset(inspect.get_annotations(PersistenceStore)) | frozenset(
+    name for name, member in vars(PersistenceStore).items() if not name.startswith("_") and callable(member)
+) | {"ready"}
 
 _cache_lock = threading.Lock()
 # hermes_home_key -> [shared backend (None until a handle's first use), open handles]
