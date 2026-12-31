@@ -78,6 +78,25 @@ async def test_short_command_dispatched_immediately():
 
 
 @pytest.mark.asyncio
+async def test_command_split_at_paragraph_below_limit_merges_with_continuation():
+    adapter = _make_adapter()
+    first = "/queue " + "x" * 1000 + "\n"  # Client split at a newline, well below 4000 chars.
+    continuation = "y" * 500
+
+    await adapter._handle_command(_make_update(first), SimpleNamespace())
+    adapter.handle_message.assert_not_awaited()
+
+    await adapter._handle_text_message(_make_update(continuation), SimpleNamespace())
+    await asyncio.sleep(0.3)
+
+    adapter.handle_message.assert_awaited_once()
+    dispatched = adapter.handle_message.call_args[0][0]
+    assert dispatched.text.startswith("/queue ")
+    assert "y" * 500 in dispatched.text
+    assert not adapter._pending_text_batches
+
+
+@pytest.mark.asyncio
 async def test_split_queue_command_merges_with_continuation():
     adapter = _make_adapter()
     first = "/queue " + "x" * 4089  # 4096-char first chunk
