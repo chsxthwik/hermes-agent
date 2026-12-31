@@ -34,6 +34,7 @@ from approval.detection.home_fold import _rewrite_resolved_hermes_home, _rewrite
 from approval.detection.output_options import OUTPUT_OPTION_TOOLS, output_operands
 from approval.detection.raw_disk import (
     DISK_WIPE_DESCRIPTIONS, FORMAT_DESCRIPTION, WIPE_DESCRIPTION, disk_copy_findings, text_rule_wipe, tool_wipes)
+from approval.detection.shell_heredoc import _inert_heredoc_body_ranges
 from approval.detection.shell_tokens import _shell_tokens_with_spans
 from approval.detection.windows_hardline import whatif_preview_is_real, windows_hardline_patterns, windows_whatif_strict_patterns
 from approval.detection.applescript import OSASCRIPT_OPAQUE_DESCRIPTION, OSASCRIPT_RISKY_DESCRIPTION, classify_osascript
@@ -1735,9 +1736,11 @@ def _single_command_detection_variants(
     # Spans arrive out of order (loop/conditional bodies after their keywords) and can nest (a
     # backtick word and the command inside it), so apply them sorted; spans overlapping an applied
     # one wait for the next round, one combined variant per nesting level.
+    inert_bodies = _inert_heredoc_body_ranges(normalized)
     pending = sorted(
         ((word_start, word_end, deobfuscated) for word_start, word_end, word in _iter_shell_command_word_spans(normalized)
-         if (deobfuscated := _deobfuscate_shell_word_for_detection(word)) and deobfuscated != word),
+         if not any(start <= word_start < end for start, end in inert_bodies)
+         and (deobfuscated := _deobfuscate_shell_word_for_detection(word)) and deobfuscated != word),
         key=lambda span: span[:2],
     )
     while pending:
@@ -1751,7 +1754,8 @@ def _single_command_detection_variants(
         variant = _splice(normalized, applied)
         # A dequoted verb after a separator (`ls; "reboot"`) reaches _CMDPOS only once its start is marked; not inside
         # a quoted-delimiter heredoc fed to a non-shell (that body is literal data).
-        yield from filter(fresh, (variant, _mark_command_starts(variant, skip=literal_heredoc_bodies(variant))))
+        skip = tuple(sorted(set(literal_heredoc_bodies(variant)) | set(_inert_heredoc_body_ranges(variant))))
+        yield from filter(fresh, (variant, _mark_command_starts(variant, skip=skip)))
         pending = carry
 
 

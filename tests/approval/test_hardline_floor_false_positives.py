@@ -57,6 +57,8 @@ _BLOCKED = [
     "cat <<EOF\ntrue; " + _Q + "reboot" + _Q + "\nEOF",
     "cat <<'EOF' | sh\nnice reboot\nEOF",
     "bash <<'EOF'\nsu -c reboot\nEOF",
+    "bash <<'EOF'\n'reboot'\nEOF",
+    "bash <<'EOF'\n'rm' -rf /\nEOF",
     "cat <<'EOF'\nx\nEOF\nnice reboot",
     # A `\\`-newline carries the header onto a `| sh` line, so the body runs.
     "cat <<'EOF' \\\n| sh\nnice reboot\nEOF",
@@ -109,6 +111,11 @@ _ALLOWED = [
     "su -c " + _Q + "cat <<'EOF'\nnice reboot\nEOF" + _Q,
     # Plain `<<` keeps leading tabs: a tab-indented delimiter line is body text.
     "cat <<'EOF'\n\tEOF\nls; " + _Q + "reboot" + _Q + "\nEOF",
+    # Python heredoc string literals are code for Python, not shell command words.
+    "python3 - <<'EOF'\nopen(" + _Q + "Shutdown Schedule.xlsx" + _Q + ")\nEOF",
+    "python3 - <<'EOF'\nlabel = (" + _Q + "Shutdown" + _Q + ", " + _Q + "Active" + _Q + ")\nEOF",
+    "python3 - <<'EOF'\nprint(" + _Q + "shutdown window" + _Q + ")\nEOF",
+    "python3 - <<'EOF'\nprint(" + _Q + "halt production" + _Q + ")\nEOF",
 ]
 
 
